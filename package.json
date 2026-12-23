@@ -1,0 +1,34 @@
+{
+  "name": "betterbil",
+  "version": "1.0.0",
+  "description": "哔哩哔哩网页端全方位增强插件：防PCDN、性能优化、直播自动最高画质、主页与动态重构、去重与三层广告屏蔽",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/PushTracer/BetterBil.git"
+  },
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wxt",
+    "dev:edge": "wxt -b edge",
+    "dev:firefox": "wxt -b firefox",
+    "build": "wxt build",
+    "build:firefox": "wxt build -b firefox",
+    "zip": "wxt zip",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "postinstall": "wxt prepare"
+  },
+  "dependencies": {
+    "preact": "^10.26.4"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.0.312",
+    "happy-dom": "^17.4.4",
+    "typescript": "^5.8.2",
+    "vitest": "^3.1.1",
+    "wxt": "^0.19.29"
+  }
+}

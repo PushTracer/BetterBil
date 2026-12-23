@@ -1,0 +1,42 @@
+[
+  {
+    "id": 3001,
+    "priority": 1,
+    "action": { "type": "block" },
+    "condition": {
+      "urlFilter": "||mcdn.bilivideo.cn^",
+      "initiatorDomains": ["bilibili.com"],
+      "resourceTypes": ["websocket", "other", "ping"]
+    }
+  },
+  {
+    "id": 3002,
+    "priority": 1,
+    "action": { "type": "block" },
+    "condition": {
+      "urlFilter": "||szbdyd.com^",
+      "initiatorDomains": ["bilibili.com"],
+      "resourceTypes": ["websocket", "other", "ping"]
+    }
+  },
+  {
+    "id": 3003,
+    "priority": 1,
+    "action": { "type": "block" },
+    "condition": {
+      "urlFilter": "*://*/p2p-tracker/*",
+      "initiatorDomains": ["bilibili.com"],
+      "resourceTypes": ["websocket", "xmlhttprequest", "other"]
+    }
+  },
+  {
+    "id": 3004,
+    "priority": 1,
+    "action": { "type": "block" },
+    "condition": {
+      "urlFilter": "||s1.hdslb.com/bfs/static/player/main/p2p*",
+      "initiatorDomains": ["bilibili.com"],
+      "resourceTypes": ["script", "xmlhttprequest", "other"]
+    }
+  }
+]

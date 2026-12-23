@@ -1,0 +1,52 @@
+[
+  {
+    "id": 2001,
+    "priority": 1,
+    "action": { "type": "block" },
+    "condition": {
+      "urlFilter": "||data.bilibili.com^",
+      "initiatorDomains": ["bilibili.com"],
+      "resourceTypes": ["xmlhttprequest", "script", "image", "ping", "other"]
+    }
+  },
+  {
+    "id": 2002,
+    "priority": 1,
+    "action": { "type": "block" },
+    "condition": {
+      "urlFilter": "||data.bilivideo.com^",
+      "initiatorDomains": ["bilibili.com"],
+      "resourceTypes": ["xmlhttprequest", "ping", "other"]
+    }
+  },
+  {
+    "id": 2003,
+    "priority": 1,
+    "action": { "type": "block" },
+    "condition": {
+      "urlFilter": "||s1.hdslb.com/bfs/seed/log/*",
+      "initiatorDomains": ["bilibili.com"],
+      "resourceTypes": ["script", "xmlhttprequest", "other"]
+    }
+  },
+  {
+    "id": 2004,
+    "priority": 1,
+    "action": { "type": "block" },
+    "condition": {
+      "urlFilter": "||api.bilibili.com/x/internal/gaia-gateway/ExClimbWuzhi*",
+      "initiatorDomains": ["bilibili.com"],
+      "resourceTypes": ["xmlhttprequest", "ping", "other"]
+    }
+  },
+  {
+    "id": 2005,
+    "priority": 1,
+    "action": { "type": "block" },
+    "condition": {
+      "urlFilter": "||api.live.bilibili.com/log/v1/report/*",
+      "initiatorDomains": ["bilibili.com"],
+      "resourceTypes": ["xmlhttprequest", "ping", "other"]
+    }
+  }
+]
