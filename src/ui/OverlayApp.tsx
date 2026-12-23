@@ -482,10 +482,10 @@ export function OverlayApp(props: OverlayAppProps) {
                           })
                         }
                       >
-                        <option value="no-av1">禁用 AV1 软解（推荐）</option>
-                        <option value="avc-only">强制 H.264 / AVC（最低占用）</option>
+                        <option value="default">跟随浏览器硬件自动协商（推荐，最流畅）</option>
+                        <option value="no-av1">禁用 AV1（无 AV1 硬解老显卡推荐）</option>
+                        <option value="avc-only">强制 H.264 / AVC（最低 CPU 占用）</option>
                         <option value="hevc-prefer">优先 HEVC / H.265</option>
-                        <option value="default">跟随浏览器默认</option>
                       </select>
                     </div>
                   </div>

@@ -51,8 +51,11 @@ export function classifyCdnUrl(rawUrl: string): CdnType {
     if (PCDN_PATTERNS.some((re) => re.test(host))) {
       return 'pcdn';
     }
-    // Raw IP address or non-standard high port on bilivideo/unknown host is a strong PCDN signal
-    if (IPV4_REGEX.test(host) || (port && port !== '80' && port !== '443')) {
+    // Raw IP address, or non-standard high port on a non-bilivideo host is a strong PCDN signal
+    if (
+      IPV4_REGEX.test(host) ||
+      (port && port !== '80' && port !== '443' && !host.endsWith('.bilivideo.com'))
+    ) {
       return 'pcdn';
     }
     if (host.includes('upos-') || host.endsWith('.bilivideo.com') || host.endsWith('.akamaized.net')) {
@@ -62,6 +65,44 @@ export function classifyCdnUrl(rawUrl: string): CdnType {
   } catch {
     return 'unknown';
   }
+}
+
+/**
+ * Checks whether a media URL can safely have its hostname rewritten to a UPOS mirror.
+ * MCDN-specific paths (`/v1/resource/...` or `gen=mcdn`) are ONLY valid on MCDN nodes;
+ * rewriting their host to UPOS causes 404/403 on every video chunk and severe stuttering!
+ */
+export function isUposRewritableUrl(rawUrl: string): boolean {
+  if (!rawUrl || typeof rawUrl !== 'string') return false;
+  try {
+    const parsed = new URL(rawUrl.startsWith('//') ? `https:${rawUrl}` : rawUrl);
+    const path = parsed.pathname.toLowerCase();
+    if (path.startsWith('/v1/resource/')) return false;
+    if (parsed.searchParams.get('gen') === 'mcdn') return false;
+    if (parsed.searchParams.get('os') === 'mcdn') return false;
+    return path.includes('/upgcxcode/') || path.includes('/ds/') || parsed.searchParams.get('os') === 'upos';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Ranks clean Bilibili CDN nodes so fast regional ISP edge nodes and major cloud mirrors
+ * (Ali / COS) are preferred over commonly throttled mirrors like `mirrorhwo1`.
+ */
+export function scoreCleanCdnUrl(rawUrl: string): number {
+  const host = extractHost(rawUrl).toLowerCase();
+  if (!host) return 100;
+  // 1. Official regional ISP edge cache (closest to user's province & ISP)
+  if (/^cn-[a-z]+-[a-z]+-\d+-\d+\.bilivideo\.com$/.test(host)) return 10;
+  // 2. Alibaba Cloud & Tencent Cloud UPOS mirrors (high throughput)
+  if (host.includes('mirrorali') || host.includes('estgoss')) return 20;
+  if (host.includes('mirrorcos') || host.includes('cosb')) return 25;
+  // 3. Other UPOS / bilivideo nodes
+  if (host.includes('mirrorhw')) return 45;
+  if (host.includes('upos-')) return 35;
+  if (host.endsWith('.bilivideo.com')) return 30;
+  return 60;
 }
 
 export function isBadCdnUrl(rawUrl: string): boolean {
@@ -130,21 +171,33 @@ export function sanitizeMediaUrlGroup(
     }
   }
 
+  // Sort clean backups by CDN quality score (regional ISP edge -> Ali/COS -> other UPOS -> HW)
+  cleanBackups.sort((a, b) => scoreCleanCdnUrl(a) - scoreCleanCdnUrl(b));
+
   let nextBaseUrl = baseUrl;
   const baseIsBad = isBadCdnUrl(baseUrl);
 
   if (baseIsBad) {
-    replacedCount += 1;
     if (preferredCdn === 'auto' && cleanBackups.length > 0) {
-      // Promote an existing clean UPOS backup URL
+      // Promote the highest-ranked clean UPOS/regional backup URL
+      replacedCount += 1;
       nextBaseUrl = cleanBackups.shift()!;
-      // Keep original URL as last-resort fallback to avoid 403/404 breakage
       badBackups.push(baseUrl);
-    } else {
+    } else if (cleanBackups.length > 0 && preferredCdn !== 'auto') {
+      // Rewrite a UPOS-compatible backup URL to the user's pinned mirror host
+      const template = cleanBackups.find(isUposRewritableUrl) || cleanBackups[0];
+      replacedCount += 1;
+      nextBaseUrl = isUposRewritableUrl(template) ? rewriteUrlHost(template, targetHost) : template;
+      badBackups.push(baseUrl);
+    } else if (isUposRewritableUrl(baseUrl)) {
+      // Safe to rewrite hostname because path/auth is UPOS-compatible
+      replacedCount += 1;
       nextBaseUrl = rewriteUrlHost(baseUrl, targetHost);
       badBackups.push(baseUrl);
     }
-  } else if (preferredCdn !== 'auto') {
+    // Otherwise (MCDN-only `/v1/resource/` with zero UPOS backups): keep baseUrl intact
+    // so we NEVER break playback with 404/403 segment retries!
+  } else if (preferredCdn !== 'auto' && isUposRewritableUrl(baseUrl)) {
     // User explicitly pinned a specific CDN host
     const currentHost = extractHost(baseUrl);
     if (currentHost && currentHost !== targetHost && currentHost.includes('bilivideo')) {

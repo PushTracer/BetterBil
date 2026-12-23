@@ -54,7 +54,14 @@ export function filterDashVideoTracks(
       let chosen = group;
       if (pref === 'no-av1') {
         const nonAv1 = group.filter((t) => Number(t.codecid) !== 13 && !AV1_REGEX.test(String(t.codecs || '')));
-        if (nonAv1.length > 0) chosen = nonAv1;
+        if (nonAv1.length > 0) {
+          // Prefer AVC (H.264, universal HW decode) ahead of HEVC to prevent software HEVC stutter
+          chosen = [...nonAv1].sort((a, b) => {
+            const aScore = Number(a.codecid) === 7 ? 0 : 1;
+            const bScore = Number(b.codecid) === 7 ? 0 : 1;
+            return aScore - bScore;
+          });
+        }
       } else if (pref === 'avc-only') {
         const avc = group.filter((t) => Number(t.codecid) === 7);
         if (avc.length > 0) {

@@ -115,7 +115,7 @@ export const DEFAULT_CONFIG: BetterBilConfig = {
   },
   performance: {
     enabled: true,
-    codecPreference: 'no-av1',
+    codecPreference: 'default',
     disableHoverPreview: false,
     disableHeavyEffects: true,
     pruneLiveChatDom: true,
@@ -208,19 +208,38 @@ export function mergeConfig(partial?: DeepPartial<BetterBilConfig> | null): Bett
 }
 
 const HOVER_PREVIEW_MIGRATION_KEY = 'betterbil_migrated_hover_v1';
+const CODEC_DEFAULT_MIGRATION_KEY = 'betterbil_migrated_codec_default_v1';
 
 export async function loadConfig(): Promise<BetterBilConfig> {
   try {
     if (typeof chrome !== 'undefined' && chrome.storage?.local) {
-      const result = await chrome.storage.local.get([STORAGE_KEY, HOVER_PREVIEW_MIGRATION_KEY]);
+      const result = await chrome.storage.local.get([
+        STORAGE_KEY,
+        HOVER_PREVIEW_MIGRATION_KEY,
+        CODEC_DEFAULT_MIGRATION_KEY,
+      ]);
       const merged = mergeConfig(result[STORAGE_KEY] as DeepPartial<BetterBilConfig> | undefined);
-      // One-time migration: restore native hover preview for users who installed v1.0.0 before this fix
+      let dirty = false;
+      const patch: Record<string, unknown> = {};
+
+      // One-time migration: restore native hover preview for early installs
       if (!result[HOVER_PREVIEW_MIGRATION_KEY]) {
         merged.performance.disableHoverPreview = false;
-        await chrome.storage.local.set({
-          [STORAGE_KEY]: merged,
-          [HOVER_PREVIEW_MIGRATION_KEY]: true,
-        });
+        patch[HOVER_PREVIEW_MIGRATION_KEY] = true;
+        dirty = true;
+      }
+      // One-time migration: default to browser hardware codec negotiation to avoid HEVC/AVC stutter
+      if (!result[CODEC_DEFAULT_MIGRATION_KEY]) {
+        if (merged.performance.codecPreference === 'no-av1') {
+          merged.performance.codecPreference = 'default';
+        }
+        patch[CODEC_DEFAULT_MIGRATION_KEY] = true;
+        dirty = true;
+      }
+
+      if (dirty) {
+        patch[STORAGE_KEY] = merged;
+        await chrome.storage.local.set(patch);
       }
       return merged;
     }

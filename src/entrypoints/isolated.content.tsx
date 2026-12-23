@@ -73,13 +73,18 @@ export default defineContentScript({
       feedRefactorIsolatedModule,
     ];
 
+    let statsTimer: number | null = null;
     const reportStatsToBackground = () => {
-      try {
-        void chrome.runtime.sendMessage({ type: 'REPORT_TAB_STATS', stats });
-      } catch {
-        // ignore if service worker sleeps
-      }
-      rerenderOverlay?.();
+      if (statsTimer !== null) return;
+      statsTimer = window.setTimeout(() => {
+        statsTimer = null;
+        try {
+          void chrome.runtime.sendMessage({ type: 'REPORT_TAB_STATS', stats });
+        } catch {
+          // ignore if service worker sleeps
+        }
+        rerenderOverlay?.();
+      }, 250);
     };
 
     const broadcastConfig = (next: BetterBilConfig) => {

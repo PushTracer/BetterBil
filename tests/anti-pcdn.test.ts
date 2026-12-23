@@ -92,4 +92,27 @@ describe('Anti-PCDN utilities', () => {
       'https://d1--cn-gotcha04.bilivideo.com',
     );
   });
+
+  it('does NOT rewrite MCDN-only /v1/resource/ paths to UPOS (prevents 404 stutter loops)', () => {
+    const mcdnOnly = 'https://xy112x1x2x3xy.mcdn.bilivideo.cn:4483/v1/resource/12345.m4s?gen=mcdn';
+    const res = sanitizeMediaUrlGroup(mcdnOnly, [], 'auto', '');
+    expect(res.replacedCount).toBe(0);
+    expect(res.baseUrl).toBe(mcdnOnly);
+  });
+
+  it('ranks regional ISP edge and Ali/COS mirrors ahead of congested mirrorhw nodes', () => {
+    const res = sanitizeMediaUrlGroup(
+      'https://xy1.mcdn.bilivideo.cn:4483/v1/resource/999.m4s?gen=mcdn',
+      [
+        'https://upos-sz-mirrorhwo1.bilivideo.com/upgcxcode/999.m4s',
+        'https://upos-sz-mirrorali.bilivideo.com/upgcxcode/999.m4s',
+        'https://cn-gdgz-cm-01-01.bilivideo.com/upgcxcode/999.m4s',
+      ],
+      'auto',
+      '',
+    );
+    expect(res.replacedCount).toBe(1);
+    expect(res.baseUrl).toBe('https://cn-gdgz-cm-01-01.bilivideo.com/upgcxcode/999.m4s');
+    expect(res.backupUrls[0]).toBe('https://upos-sz-mirrorali.bilivideo.com/upgcxcode/999.m4s');
+  });
 });
